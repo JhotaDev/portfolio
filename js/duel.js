@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { loadGlbAvatar } from './glbAvatar.js';
-import { LOW, makeRenderer, frameGate } from './perf.js';
+import { LOW, makeRenderer, frameGate, precompile } from './perf.js';
 
 // Seção "Redes": dois avatares puxam por cordas os blocos do LinkedIn e do TikTok.
 // Tudo é guiado por p (0→1) = quanto da seção já foi rolado.
@@ -165,7 +165,14 @@ export async function initDuel(section) {
 
   const stats = [...section.querySelectorAll('.duel-stat')];
   const counters = [...section.querySelectorAll('[data-count]')];
-  const fmt = new Intl.NumberFormat('pt-BR');
+  // Formato curto: 1.200.000 → "1,2 M" · 200.000 → "200k" (+ data-suffix, ex.: "200k+").
+  // No inglês o decimal vira ponto ("1.2 M").
+  const compact = (n) => {
+    const dec = document.documentElement.lang.startsWith('en') ? '.' : ',';
+    if (n >= 995000) return `${(n / 1e6).toFixed(1).replace(/\.0$/, '').replace('.', dec)} M`;
+    if (n >= 1000) return `${Math.round(n / 1000)}k`;
+    return String(n);
+  };
 
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -259,10 +266,11 @@ export async function initDuel(section) {
       el.style.setProperty('--x', `${x}%`);
       el.style.setProperty('--stat-in', statIn.toFixed(3));
     });
-    counters.forEach((el) => { el.textContent = fmt.format(Math.round(Number(el.dataset.count) * ease(statIn))); });
+    counters.forEach((el) => { el.textContent = compact(Math.round(Number(el.dataset.count) * ease(statIn))) + (el.dataset.suffix ?? ''); });
     section.style.setProperty('--verdict-in', verdict.toFixed(3));
 
     renderer.render(scene, camera);
   }
+  await precompile(renderer, scene, camera);
   tick();
 }

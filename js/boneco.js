@@ -17,6 +17,7 @@ const C = {
   boots: 0xe9e9e4,
   brow: 0x120e0c,
   eye: 0x0b0a0d,
+  mouth: 0x1f0b08,
   hair: 0x100c0a,
   hairLight: 0x2a1f19,
 };
@@ -107,6 +108,60 @@ export function customizeBoneco({ meshes, H, addToHead, addToBody }) {
   addToBody(buildHood(neck, neckR, shoulderY, torso, body, H));
   addToBody(buildPocket(body, torso, H));
   addToHead(buildHair(headArms, headBox, H));
+  const mouth = buildMouth(headArms, H);
+  addToHead(mouth.mesh);
+  return { setMouth: mouth.set };
+}
+
+// Boca de risco: fechada é só um traço com um leve sorriso; aberta, vira uma forma escura arredondada.
+// É uma fita colada na pele. Guarda as duas formas e set(0..1) mistura uma na outra.
+function buildMouth(headMesh, H) {
+  const Y = 0.782 * H, HALF = 0.036 * H;             // altura no rosto e meia largura
+  const LINE = 0.0032 * H, OPEN = 0.03 * H;          // espessura do traço e quanto o queixo "desce"
+  const COLS = 28, ROWS = 8;
+  const ray = new THREE.Raycaster(), from = new THREE.Vector3(), dir = new THREE.Vector3(0, 0, -1);
+  const skinZ = (x, y) => {
+    ray.set(from.set(x, y, H), dir);
+    return (ray.intersectObject(headMesh)[0]?.point.z ?? 0.09 * H) + 0.003 * H;
+  };
+  const shape = (open) => {
+    const out = new Float32Array((COLS + 1) * (ROWS + 1) * 3);
+    for (let c = 0, i = 0; c <= COLS; c++) {
+      const u = (c / COLS) * 2 - 1;                  // -1 (canto) .. 1 (canto)
+      const round = Math.sqrt(Math.max(0, 1 - u * u));
+      const x = u * HALF * (1 - 0.22 * open);        // aberta, fica um pouco mais estreita
+      const smile = 0.009 * H * u * u;               // cantos levantados
+      const top = Y + smile + (LINE + 0.15 * OPEN * open) * Math.min(1, round * 2.5);
+      const bottom = Y + smile - LINE * Math.min(1, round * 2.5) - OPEN * open * round;
+      for (let r = 0; r <= ROWS; r++, i += 3) {
+        const y = top + (bottom - top) * (r / ROWS);
+        out[i] = x; out[i + 1] = y; out[i + 2] = skinZ(x, y);
+      }
+    }
+    return out;
+  };
+  const closed = shape(0), opened = shape(1);
+  const geo = new THREE.BufferGeometry();
+  const pos = new THREE.BufferAttribute(closed.slice(), 3);
+  geo.setAttribute('position', pos);
+  const index = [];
+  for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+    const a = c * (ROWS + 1) + r, b = a + ROWS + 1;
+    index.push(a, a + 1, b, b, a + 1, b + 1);
+  }
+  geo.setIndex(index);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: C.mouth, side: THREE.DoubleSide }));
+  mesh.frustumCulled = false;
+  let last = 0;
+  return {
+    mesh,
+    set(open) {
+      if (Math.abs(open - last) < 0.004) return;
+      last = open;
+      for (let i = 0; i < closed.length; i++) pos.array[i] = closed[i] + (opened[i] - closed[i]) * open;
+      pos.needsUpdate = true;
+    },
+  };
 }
 
 // Capuz caído atrás do pescoço, com forro claro e cordões
@@ -255,5 +310,56 @@ function buildHair(headMesh, headBox, H) {
     i++;
   }
   curls.count = i;
-  return curls;
+
+  const hair = new THREE.Group();
+  hair.add(buildScalp(headMesh, headBox, center, half, H, THETA, TILT), curls);
+  return hair;
+}
+
+// Base do cabelo: uma "touca" escura colada no couro cabeludo, exatamente na região dos cachos.
+// Sem ela, a pele aparece entre os cachos — quase invisível de frente (hero), mas bem falhada
+// vista de cima, como na cena da mesa, onde a câmera é mais alta e há um spot vindo de cima.
+// É feita com os próprios triângulos da cabeça, levemente afastados ao longo da normal.
+function buildScalp(headMesh, headBox, center, half, H, THETA, TILT) {
+  const geo = headMesh.geometry;
+  if (!geo.attributes.normal) geo.computeVertexNormals();
+  const pos = geo.attributes.position, nor = geo.attributes.normal;
+  const X = new THREE.Vector3(1, 0, 0);
+  const cosEdge = Math.cos(THETA - 0.03); // um pouco menor que a área dos cachos: a borda fica escondida sob eles
+  const p = new THREE.Vector3(), d = new THREE.Vector3();
+
+  // Mesmo critério usado para posicionar os cachos (direção na cabeça, desfazendo a inclinação)
+  const inside = new Uint8Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    if (p.y < headBox.min.y) continue;
+    const lx = p.x - center.x, ly = p.y - center.y, lz = p.z - center.z;
+    if (Math.abs(lx) > half.x * 0.75 && ly < half.y * 0.15 && lz > -half.z * 0.4) continue; // orelhas
+    d.set(lx / half.x, ly / half.y, lz / half.z).normalize().applyAxisAngle(X, -TILT);
+    inside[i] = d.y >= cosEdge ? 1 : 0;
+  }
+
+  const lift = 0.003 * H;
+  const outPos = [], outNor = [];
+  const index = geo.index;
+  const tris = index ? index.count : pos.count;
+  const vid = (k) => (index ? index.getX(k) : k);
+  for (let k = 0; k < tris; k += 3) {
+    const a = vid(k), b = vid(k + 1), c = vid(k + 2);
+    if (!(inside[a] && inside[b] && inside[c])) continue;
+    for (const v of [a, b, c]) {
+      d.fromBufferAttribute(nor, v);
+      p.fromBufferAttribute(pos, v).addScaledVector(d, lift);
+      outPos.push(p.x, p.y, p.z);
+      outNor.push(d.x, d.y, d.z);
+    }
+  }
+  const scalpGeo = new THREE.BufferGeometry();
+  scalpGeo.setAttribute('position', new THREE.Float32BufferAttribute(outPos, 3));
+  scalpGeo.setAttribute('normal', new THREE.Float32BufferAttribute(outNor, 3));
+  const mat = new THREE.MeshStandardMaterial({
+    color: C.hair, roughness: 0.92,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, // nunca "briga" com a pele
+  });
+  return new THREE.Mesh(scalpGeo, mat);
 }

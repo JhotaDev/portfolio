@@ -30,3 +30,14 @@ export function frameGate() {
     return true;
   };
 }
+
+// Compila os shaders de uma cena antes de ela aparecer na tela.
+// Sem isso, o 1º quadro de cada cena trava (o navegador compila tudo na hora) — e,
+// nas cenas da mesa e das redes, essa travada acontecia bem no meio da rolagem.
+// Objetos invisíveis são ignorados pelo compile, então ficam visíveis só durante a compilação.
+export async function precompile(renderer, scene, camera) {
+  const hidden = [];
+  scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+  try { await renderer.compileAsync(scene, camera); } catch { renderer.compile(scene, camera); }
+  for (const o of hidden) o.visible = false;
+}
