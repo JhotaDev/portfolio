@@ -12,12 +12,14 @@
 .balloon {
   position: fixed;
   left: var(--x, 50%);
-  top: var(--y, 20vh);
-  transform: translate(-50%, calc(-100% - 14px)); /* fica logo acima da cabeça */
+  /* A base do balão fica 14px acima da cabeça. Medido pelo JS em px, sem deslocar com transform:
+     no Chrome, transform + filter fazia a área de clique ficar mais embaixo do que o desenho */
+  bottom: calc(var(--below, 80vh) + 14px);
+  translate: -50% 0;
   background: #fff;
   color: #0a1a3a;
   border-radius: 24px;
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.28));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
 }
 /* Pontinha apontando para a cabeça */
 .balloon::after {
@@ -31,8 +33,6 @@
 }
 
 .talk-launch { display: flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0.75rem 1.3rem 0.75rem 1.05rem; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
-/* Área de clique 12px maior em volta do balão (fica invisível) */
-.talk-launch::before { content: ""; position: absolute; inset: -12px; }
 /* Ícone e texto não "roubam" o clique do botão */
 .talk-launch > * { pointer-events: none; }
 .talk-launch:hover { background: var(--accent); color: var(--bg); }

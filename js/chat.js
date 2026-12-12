@@ -194,6 +194,7 @@ export function placeBalloon(x, y) {
     lastX = x; lastY = y;
     root.style.setProperty('--x', `${x.toFixed(1)}px`);
     root.style.setProperty('--y', `${y.toFixed(1)}px`);
+    root.style.setProperty('--below', `${(window.innerHeight - y).toFixed(1)}px`); // da cabeça até o fim da tela
   }
   if (!follow) return;
   if (playing && player.duration) {
