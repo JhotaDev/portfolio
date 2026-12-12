@@ -170,47 +170,60 @@ main { position: relative; z-index: 1; }
   animation: hint 1.6s ease-in-out infinite;
 }
 @keyframes hint { 50% { transform: translateY(9px); opacity: 0.3; } }
-/* Blocos ancorados no centro da tela, um de cada lado da cabeça do avatar.
-   A cabeça tem largura proporcional à altura da tela (≈ 50vh), por isso o vão usa vh. */
-.hero-left { right: calc(50% + 25vh); transform: translate(-30px, -62%); text-align: left; }
-.hero-right { left: calc(50% + 25vh); transform: translate(30px, -58%); text-align: left; }
-.ready .hero-left { opacity: 1; transform: translate(0, -62%); }
-.ready .hero-right { opacity: 1; transform: translate(0, -58%); }
+/* Medidas da referência: container de 94%, nome terminando a 30% e cargo começando a 70%.
+   Abaixo de 1025px: nome no alto à esquerda e cargo centralizado embaixo. */
+.hero { --name: 32px; --role-big: 47px; --role: 36px; }
+.hero-left { top: max(12%, 90px); left: 3%; text-align: left; transform: translateY(30px); }
+.hero-right { top: auto; bottom: 40px; left: 0; right: 0; transform: translateY(30px); }
+.ready .hero-left, .ready .hero-right { opacity: 1; transform: none; }
 
-/* Frases manuscritas (saudação e subtítulo técnico) */
-.greet,
-.stack {
-  font-family: "Kalam", cursive;
-  font-style: italic;
-  color: var(--accent);
-  line-height: 1.1;
-  margin-bottom: 0.55rem;
-}
-.greet { font-size: clamp(1.4rem, 2.5vw, 2.6rem); }
-.stack { font-size: clamp(1.1rem, 1.9vw, 2.2rem); white-space: nowrap; }
-
-/* Nome: mesmo estilo do cargo (JOÃO maior, MESQUITA logo abaixo, ambos em negrito) */
 .name {
   font-family: "Archivo", sans-serif;
   font-weight: 800;
-  line-height: 1.02;
+  font-size: var(--name);
+  line-height: 0.92;
   letter-spacing: -0.035em;
   text-transform: uppercase;
 }
 .name span { display: block; }
-.name-first { font-size: clamp(2.6rem, 4.7vw, 4.8rem); }
-.name-last { font-size: clamp(2.2rem, 3.85vw, 3.95rem); }
 
-/* Cargo: SOFTWARE maior que ENGINEER, ambos em negrito */
+/* Cargo: as duas palavras ocupam o mesmo lugar e se alternam */
 .role {
+  display: grid;
+  align-items: center;
+  justify-items: center;
   font-family: "Archivo", sans-serif;
   font-weight: 800;
-  line-height: 1.02;
   letter-spacing: -0.035em;
+  white-space: nowrap;
 }
-.role span { display: block; }
-.role span:first-child { font-size: clamp(2.6rem, 4.7vw, 4.8rem); }
-.role span:last-child { font-size: clamp(2.2rem, 3.85vw, 3.95rem); }
+.role-word { grid-area: 1 / 1; display: block; }
+.role-word.alt { color: var(--accent); }
+.role-line { display: block; overflow: hidden; padding-right: 0.06em; font-size: var(--role); line-height: 0.95; }
+.role-line.big { font-size: var(--role-big); line-height: 0.83; }
+/* Letras: esperam embaixo → sobem (is-on) → saem por cima (is-out), uma depois da outra */
+.role-word:not(.is-on):not(.is-out) { visibility: hidden; }
+.role-word i { display: inline-block; font-style: normal; transform: translateY(110%); }
+.role-word.is-on i,
+.role-word.is-out i { transition: transform 0.9s cubic-bezier(.65, 0, .35, 1) calc(var(--i) * 0.06s); }
+.role-word.is-on i { transform: none; transition-delay: calc(0.35s + var(--i) * 0.06s); }
+.role-word.is-out i { transform: translateY(-110%); }
+
+@media (min-width: 500px) { .hero { --name: 34px; --role-big: 47px; --role: 39px; } }
+@media (min-width: 768px) { .hero { --name: 45px; --role-big: 62px; --role: 50px; } }
+@media (min-width: 1025px) {
+  .hero-left { top: 50%; left: auto; right: calc(3% + 94% * 0.66); transform: translateY(calc(-50% + 30px)); }
+  .hero-right { top: 51%; bottom: auto; right: auto; left: calc(3% + 94% * 0.66); transform: translateY(calc(-50% + 30px)); }
+  .ready .hero-left, .ready .hero-right { transform: translateY(-50%); }
+  .role { justify-items: start; }
+}
+@media (min-width: 1200px) {
+  .hero-left { right: calc(3% + 94% * 0.7); }
+  .hero-right { left: calc(3% + 94% * 0.7); }
+}
+@media (min-width: 1600px) { .hero { --name: 67px; --role-big: 84px; --role: 73px; } }
+/* Com o cargo embaixo, a dica de rolagem ficaria em cima dele */
+@media (max-width: 1024px) { .scroll-hint { display: none; } }
 
 /* ---------- Redes ---------- */
 .socials {
@@ -236,11 +249,6 @@ main { position: relative; z-index: 1; }
   .topbar { padding: 1rem 16px; gap: 0.8rem; }
   .nav { display: none; }
   .lang { margin-left: 0; }
-
-  .hero-left, .hero-right { left: 16px; right: 16px; text-align: center; }
-  .hero-left { top: 13%; transform: translateY(-20px); }
-  .hero-right { top: auto; bottom: 6%; transform: translateY(20px); }
-  .ready .hero-left, .ready .hero-right { transform: none; }
 
   .socials { left: auto; right: 16px; bottom: auto; top: 42%; gap: 1.4rem; }
 }

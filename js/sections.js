@@ -1,4 +1,5 @@
 import { I18N } from './i18n.js';
+import { scrollToY } from './smooth.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -77,6 +78,29 @@ const videoIO = new IntersectionObserver((entries) => {
 }, { threshold: 0.4 });
 document.querySelectorAll('video[data-autoplay]').forEach((v) => videoIO.observe(v));
 
+/* ---------- Home: SOFTWARE ENGINEER ⇄ CREATOR, letra por letra ---------- */
+const ROLE_TIME = 4000; // tempo de cada palavra na tela (ms)
+const roleWords = [...document.querySelectorAll('.role-word')];
+if (roleWords.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  for (const word of roleWords) {
+    let i = 0;
+    for (const line of word.querySelectorAll('.role-line')) {
+      line.innerHTML = [...line.textContent].map((ch) => `<i style="--i:${i++}">${ch}</i>`).join('');
+    }
+  }
+  let on = 0;
+  setInterval(() => {
+    if (document.hidden) return;
+    const prev = roleWords[on];
+    on = (on + 1) % roleWords.length;
+    const next = roleWords[on];
+    next.classList.remove('is-out');  // volta para baixo, sem animar
+    void next.offsetWidth;
+    next.classList.add('is-on');
+    prev.classList.replace('is-on', 'is-out');
+  }, ROLE_TIME);
+}
+
 /* ---------- Revelar ao entrar na tela ---------- */
 // Os cards de serviço começam recortados (área zero), então observamos a lista e marcamos os filhos
 const io = new IntersectionObserver((entries) => {
@@ -144,18 +168,39 @@ window.addEventListener('langchange', () => { splitWords(); onScroll(); });
 /* ---------- Carreira: linha cresce e o cargo do meio da tela acende ---------- */
 const timeline = document.querySelector('.timeline');
 const jobs = [...document.querySelectorAll('.job')];
+// Contador do ano: cada dígito é uma fita 0–9 que desliza até o número certo
+const yearBox = document.querySelector('.career-year');
+yearBox.innerHTML = `<span><i>${[...'0123456789'].join('<br />')}</i></span>`.repeat(4);
+const yearDigits = [...yearBox.querySelectorAll('i')];
+const careerCount = document.querySelector('.career-now b');
+const careerOrg = document.querySelector('.career-now span');
+let activeJob = null;
+// Formação: acende os anos do curso até o atual
+document.querySelectorAll('.edu-year').forEach((el) => {
+  const diff = Number(el.dataset.year) - new Date().getFullYear();
+  el.classList.toggle('done', diff <= 0);
+  el.classList.toggle('current', diff === 0);
+});
+function showJob(job) {
+  if (job === activeJob) return;
+  activeJob = job;
+  jobs.forEach((j) => j.classList.toggle('active', j === job));
+  [...job.dataset.year].forEach((n, i) => yearDigits[i].style.setProperty('--n', n));
+  careerCount.textContent = `${String(jobs.indexOf(job) + 1).padStart(2, '0')} / ${String(jobs.length).padStart(2, '0')}`;
+  careerOrg.textContent = job.querySelector('.job-org').textContent;
+}
 
 /* ---------- Projetos: rolagem vertical vira movimento horizontal ---------- */
 const projects = document.querySelector('.projects');
-const track = document.querySelector('.projects-track');
-const pcards = [...track.children];
-const counter = document.querySelector('[data-counter]');
-document.querySelector('[data-total]').textContent = String(pcards.length).padStart(2, '0');
+const track = document.querySelector('.work-flex');
 let travel = 0;
+// Como na referência: a seção fica presa e a rolagem vertical anda a faixa até a última
+// coluna encostar na borda direita. Se tudo couber na tela, não há carrossel.
 function measureProjects() {
-  travel = Math.max(0, track.scrollWidth - window.innerWidth);
+  // offsetWidth = largura real da faixa. (scrollWidth não serve: ele conta as linhas de cima/baixo,
+  // que transbordam 100vw para a direita, e a faixa andava uma tela inteira além do fim.)
+  travel = Math.max(0, Math.ceil(track.offsetWidth - window.innerWidth));
   track.classList.toggle('fits', travel === 0);
-  projects.classList.toggle('fits', travel === 0); // sem carrossel: esconde contador e barra
   projects.style.setProperty('--projects-h', `${window.innerHeight + travel}px`);
 }
 
@@ -176,21 +221,19 @@ function onScroll() {
 
   // Carreira
   const tr = timeline.getBoundingClientRect();
-  timeline.style.setProperty('--grow', clamp((vh * 0.55 - tr.top) / tr.height, 0, 1).toFixed(3));
+  timeline.style.setProperty('--grow', clamp((vh * 0.5 - tr.top) / tr.height, 0, 1).toFixed(3));
   let best = null, bestDist = Infinity;
   for (const job of jobs) {
     const r = job.getBoundingClientRect();
     const d = Math.abs(r.top + r.height / 2 - vh * 0.5);
     if (d < bestDist) { bestDist = d; best = job; }
   }
-  jobs.forEach((j) => j.classList.toggle('active', j === best && bestDist < vh * 0.45));
+  showJob(best);
 
   // Projetos
   const pr = projects.getBoundingClientRect();
   const pp = clamp(-pr.top / Math.max(1, pr.height - vh), 0, 1);
   track.style.setProperty('--x', (pp * travel).toFixed(1));
-  projects.style.setProperty('--p', pp.toFixed(3));
-  counter.textContent = String(Math.min(pcards.length, Math.floor(pp * (pcards.length - 1) + 0.5) + 1)).padStart(2, '0');
 
   // Menu
   let current = -1;
@@ -210,27 +253,6 @@ function navTarget(hash) {
   return el ? Math.min(maxY, el.getBoundingClientRect().top + window.scrollY) : null;
 }
 
-const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-let scrollAnim = 0;
-function smoothScrollTo(y) {
-  cancelAnimationFrame(scrollAnim);
-  const startY = window.scrollY, dist = y - startY;
-  if (Math.abs(dist) < 2) return;
-  // Duração cresce com a distância, mas fica entre 0,7 s e 1,6 s
-  const dur = clamp(500 + Math.abs(dist) * 0.12, 700, 1600);
-  const t0 = performance.now();
-  const step = (now) => {
-    const t = clamp((now - t0) / dur, 0, 1);
-    window.scrollTo(0, startY + dist * easeInOutCubic(t));
-    if (t < 1) scrollAnim = requestAnimationFrame(step);
-  };
-  scrollAnim = requestAnimationFrame(step);
-}
-// Se a pessoa rolar ou tocar durante a animação, devolve o controle a ela
-for (const ev of ['wheel', 'touchstart', 'keydown']) {
-  window.addEventListener(ev, () => cancelAnimationFrame(scrollAnim), { passive: true });
-}
-
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]');
   if (!a) return;
@@ -238,12 +260,19 @@ document.addEventListener('click', (e) => {
   const y = navTarget(hash);
   if (y == null) return;
   e.preventDefault();
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) window.scrollTo(0, y);
-  else smoothScrollTo(y);
+  scrollToY(y);
   history.replaceState(null, '', hash);
 });
 
 measureProjects();
-window.addEventListener('scroll', onScroll, { passive: true });
+// No máximo uma atualização por quadro (a rolagem suave dispara vários eventos 'scroll')
+let scrollQueued = false;
+window.addEventListener('scroll', () => {
+  if (scrollQueued) return;
+  scrollQueued = true;
+  requestAnimationFrame(() => { scrollQueued = false; onScroll(); });
+}, { passive: true });
 window.addEventListener('resize', () => { measureProjects(); onScroll(); });
+// Mede de novo depois que fontes e imagens carregam (podem mudar a largura das colunas)
+window.addEventListener('load', () => { measureProjects(); onScroll(); });
 onScroll();

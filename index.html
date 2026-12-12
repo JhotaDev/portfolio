@@ -8,13 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,500;0,800;1,300;1,500&family=Kalam:wght@400&family=Outfit:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.css" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/sections.css" />
+  <link rel="stylesheet" href="css/chat.css" />
   <script type="importmap">
     {
       "imports": {
         "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/",
+        "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.mjs"
       }
     }
   </script>
@@ -41,18 +44,21 @@
     </button>
   </header>
 
-  <!-- Avatar 3D fixo: no hero fica centralizado; no "Sobre" a câmera aproxima e ele vai para a esquerda -->
-  <canvas id="avatar" aria-label="Avatar 3D que acompanha o cursor"></canvas>
+  <!-- Avatar 3D fixo (cena única, como na referência): no hero mostra o busto; no "Sobre" a câmera
+       aproxima o rosto; em "O que eu faço" ela se afasta e revela a mesa e a cadeira -->
+  <canvas id="avatar" aria-label="Avatar 3D sentado ao computador que acompanha o cursor"></canvas>
 
   <main>
     <section class="hero" id="inicio">
       <div class="hero-left">
-        <p class="greet" data-i18n="hero.greet">Olá! Eu sou</p>
         <h1 class="name"><span class="name-first">João</span><span class="name-last">Mesquita</span></h1>
       </div>
       <div class="hero-right">
-        <p class="stack">data analytics · python · sql · aws</p>
-        <h2 class="role"><span>SOFTWARE</span><span>ENGINEER</span></h2>
+        <!-- As duas opções se alternam letra por letra (js/sections.js) -->
+        <h2 class="role" aria-label="Software Engineer, Creator">
+          <span class="role-word is-on" aria-hidden="true"><span class="role-line big">SOFTWARE</span><span class="role-line">ENGINEER</span></span>
+          <span class="role-word alt" aria-hidden="true"><span class="role-line big">CREATOR</span></span>
+        </h2>
       </div>
       <span class="scroll-hint" aria-hidden="true"></span>
     </section>
@@ -73,9 +79,8 @@
         <span class="b" data-i18n="services.t1">O</span> <span class="i" data-i18n="services.t2">que</span><br />
         <span class="b" data-i18n="services.t3">eu</span> <span class="a" data-i18n="services.t4">faço</span>
       </h2>
-      <div class="desk-stage">
-        <canvas id="desk" aria-label="Avatar 3D trabalhando no computador"></canvas>
-      </div>
+      <!-- Espaço da mesa: o avatar 3D (canvas fixo #avatar) senta aqui e rola junto com a seção -->
+      <div class="desk-stage" aria-hidden="true"></div>
       <div class="svc-list">
         <article class="svc open">
           <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
@@ -121,94 +126,162 @@
 
     <!-- CARREIRA -->
     <section class="career" id="carreira">
-      <h2 class="center-title reveal">
-        <span data-i18n="career.t1">Minha carreira</span> <em>&amp;</em><br /><span data-i18n="career.t2">experiência</span>
-      </h2>
-      <div class="timeline">
-        <span class="timeline-line"><span class="timeline-dot"></span></span>
-        <article class="job">
-          <div class="job-role"><h3 data-i18n="job1.role">Estagiário de Análise de Dados e Produtos</h3><p class="job-org"><span class="brand brand-logo"><img src="assets/logos/itau.png" alt="" />Itaú Unibanco</span></p></div>
-          <p class="job-years">2026 –<br /><span data-i18n="years.now">Atual</span></p>
-          <p class="job-desc" data-i18n="job1.desc">Atuação na área de produtos PJ (BUPJ) com foco em Customer Experience. Construção de análises exploratórias, cruzamento de bases via SQL e Python, estruturação de métricas de produto na AWS e automação de relatórios executivos para apoiar decisões estratégicas.</p>
-        </article>
-        <article class="job">
-          <div class="job-role"><h3 data-i18n="job2.role">Google Student Ambassador &amp; Creator</h3><p class="job-org"><span class="brand brand-google"><i class="brand-g" aria-hidden="true"></i>Google</span> <span class="brand brand-logo brand-fiap"><img src="assets/logos/fiap.png" alt="FIAP" />Content Lab</span></p></div>
-          <p class="job-years">2026 –<br /><span data-i18n="years.now">Atual</span></p>
-          <p class="job-desc" data-i18n="job2.desc">Representante estudantil oficial do Google e criador de conteúdo no ecossistema da FIAP. Liderança de iniciativas acadêmicas em tecnologia, inteligência artificial e engenharia de software, conectando a comunidade estudantil às ferramentas do mercado.</p>
-        </article>
-        <article class="job">
-          <div class="job-role"><h3 data-i18n="job3.role">Fundador &amp; Gestor de Operações e Dados</h3><p class="job-org"><span class="brand brand-logo brand-criart"><img src="assets/logos/criart.png" alt="" />CriArt Vieira</span></p></div>
-          <p class="job-years">2025 –<br /><span data-i18n="years.now">Atual</span></p>
-          <p class="job-desc" data-i18n="job3.desc">Criação e gestão completa de e-commerce próprio nos marketplaces Shopee e Mercado Livre. Estruturação de precificação orientada a dados, controle analítico de estoque, automação do fluxo de pedidos e gestão logística e financeira.</p>
-        </article>
-        <article class="job">
-          <div class="job-role"><h3 data-i18n="job4.role">Auxiliar de E-commerce &amp; Automação</h3><p class="job-org">Império do Banho</p></div>
-          <p class="job-years">2025</p>
-          <p class="job-desc" data-i18n="job4.desc">Otimização da operação digital por meio de automações avançadas em Excel e VBA, integração e conciliação de dados no sistema ERP e melhoria contínua no fluxo de processamento de pedidos.</p>
-        </article>
-        <article class="job">
-          <div class="job-role"><h3 data-i18n="job5.role">Jovem Aprendiz Administrativo (CCO)</h3><p class="job-org">Viação Pirajuçara</p></div>
-          <p class="job-years">2024 –<br />2025</p>
-          <p class="job-desc" data-i18n="job5.desc">Atuação no Centro de Controle Operacional monitorando rotas e ocorrências em tempo real. Desenvolvimento de planilhas automatizadas com VBA para consolidação de indicadores operacionais e ganho de agilidade na geração de relatórios.</p>
-        </article>
+      <div class="career-grid">
+        <!-- Fixo enquanto as experiências passam: o ano gira até o início da experiência em foco -->
+        <div class="career-side">
+          <h2 class="career-title reveal"><span data-i18n="career.t1">Minha carreira</span><br /><span class="accent">&amp; <span data-i18n="career.t2">experiência</span></span></h2>
+          <div class="career-year" aria-hidden="true"></div>
+          <p class="career-now" aria-hidden="true"><b></b><span></span></p>
+        </div>
+        <div class="timeline">
+          <span class="timeline-line"></span>
+          <article class="job" data-year="2026">
+            <div class="job-top">
+              <span class="job-logo logo-full"><img src="assets/logos/itau.png" alt="" /></span>
+              <p class="job-org">Itaú Unibanco</p>
+              <p class="job-years now">2026 – <span data-i18n="years.now">Atual</span></p>
+            </div>
+            <h3 data-i18n="job1.role">Estagiário de Análise de Dados e Produtos</h3>
+            <p class="job-desc" data-i18n="job1.desc">Atuação na área de produtos PJ (BUPJ) com foco em Customer Experience. Construção de análises exploratórias, cruzamento de bases via SQL e Python, estruturação de métricas de produto na AWS e automação de relatórios executivos para apoiar decisões estratégicas.</p>
+            <ul class="tags"><li>SQL</li><li>Python</li><li>AWS</li></ul>
+          </article>
+          <article class="job" data-year="2026">
+            <div class="job-top">
+              <span class="job-logo logo-g"><img src="assets/logos/google.png" alt="" /></span>
+              <p class="job-org">Google · FIAP Content Lab</p>
+              <p class="job-years now">2026 – <span data-i18n="years.now">Atual</span></p>
+            </div>
+            <h3 data-i18n="job2.role">Google Student Ambassador &amp; Creator</h3>
+            <p class="job-desc" data-i18n="job2.desc">Representante estudantil oficial do Google e criador de conteúdo no ecossistema da FIAP. Liderança de iniciativas acadêmicas em tecnologia, inteligência artificial e engenharia de software, conectando a comunidade estudantil às ferramentas do mercado.</p>
+          </article>
+          <article class="job" data-year="2025">
+            <div class="job-top">
+              <span class="job-logo"><img src="assets/logos/criart.png" alt="" /></span>
+              <p class="job-org">CriArt Vieira</p>
+              <p class="job-years now">2025 – <span data-i18n="years.now">Atual</span></p>
+            </div>
+            <h3 data-i18n="job3.role">Fundador &amp; Gestor de Operações e Dados</h3>
+            <p class="job-desc" data-i18n="job3.desc">Criação e gestão completa de e-commerce próprio nos marketplaces Shopee e Mercado Livre. Estruturação de precificação orientada a dados, controle analítico de estoque, automação do fluxo de pedidos e gestão logística e financeira.</p>
+            <ul class="tags"><li>Shopee</li><li>Mercado Livre</li></ul>
+          </article>
+          <article class="job" data-year="2025">
+            <div class="job-top">
+              <span class="job-logo logo-txt" aria-hidden="true">IB</span>
+              <p class="job-org">Império do Banho</p>
+              <p class="job-years">2025</p>
+            </div>
+            <h3 data-i18n="job4.role">Auxiliar de E-commerce &amp; Automação</h3>
+            <p class="job-desc" data-i18n="job4.desc">Otimização da operação digital por meio de automações avançadas em Excel e VBA, integração e conciliação de dados no sistema ERP e melhoria contínua no fluxo de processamento de pedidos.</p>
+            <ul class="tags"><li>Excel</li><li>VBA</li><li>ERP</li></ul>
+          </article>
+          <article class="job" data-year="2024">
+            <div class="job-top">
+              <span class="job-logo logo-txt" aria-hidden="true">VP</span>
+              <p class="job-org">Viação Pirajuçara</p>
+              <p class="job-years">2024 – 2025</p>
+            </div>
+            <h3 data-i18n="job5.role">Jovem Aprendiz Administrativo (CCO)</h3>
+            <p class="job-desc" data-i18n="job5.desc">Atuação no Centro de Controle Operacional monitorando rotas e ocorrências em tempo real. Desenvolvimento de planilhas automatizadas com VBA para consolidação de indicadores operacionais e ganho de agilidade na geração de relatórios.</p>
+            <ul class="tags"><li>VBA</li></ul>
+          </article>
+        </div>
       </div>
 
-      <!-- FORMAÇÃO ACADÊMICA -->
-      <h3 class="edu-title reveal" data-i18n="edu.title">Formação acadêmica</h3>
-      <div class="timeline edu">
-        <article class="job active">
-          <div class="job-role"><h3 data-i18n="edu.degree">Bacharelado em Engenharia de Software</h3><p class="job-org"><span class="brand brand-logo brand-fiap"><img src="assets/logos/fiap.png" alt="FIAP" /></span></p></div>
-          <p class="job-years">2026 –<br />2029</p>
-          <div class="job-desc">
-            <p data-i18n-html="edu.gs"></p>
-            <p class="award" data-i18n-html="edu.next"></p>
+      <!-- FORMAÇÃO ACADÊMICA: o curso como linha do tempo, com os prêmios no ano em que vieram.
+           O JS acende os anos até o atual. -->
+      <div class="edu">
+        <div class="edu-head">
+          <h3 class="edu-title reveal"><span data-i18n="edu.title1">Formação</span><br /><span class="accent" data-i18n="edu.title2">acadêmica</span></h3>
+          <div class="edu-course">
+            <img class="edu-logo" src="assets/logos/fiap.png" alt="FIAP" />
+            <div>
+              <h4 data-i18n="edu.degree">Bacharelado em Engenharia de Software</h4>
+              <p class="edu-member" data-i18n-html="edu.member"></p>
+            </div>
           </div>
-        </article>
+        </div>
+        <div class="edu-track">
+          <div class="edu-year main" data-year="2026">
+            <p class="yr">2026</p>
+            <div class="edu-awards">
+              <a class="award" href="#projetos">
+                <strong data-i18n="edu.p1">1º</strong>
+                <span class="award-title" data-i18n="edu.t1">lugar no Global Solution 2026</span>
+                <span class="award-desc" data-i18n="edu.d1">Com o projeto OrbitCore.</span>
+                <span class="go" aria-hidden="true">↗</span>
+              </a>
+              <a class="award" href="#projetos">
+                <strong data-i18n="edu.p2">2º</strong>
+                <span class="award-title" data-i18n="edu.t2">lugar no Challenge</span>
+                <span class="award-desc" data-i18n="edu.d2">Com o StudyCam AI, hoje publicado na Google Play.</span>
+                <span class="go" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+          <div class="edu-year" data-year="2027"><p class="yr">2027</p></div>
+          <div class="edu-year" data-year="2028"><p class="yr">2028</p></div>
+          <div class="edu-year" data-year="2029"><p class="yr">2029</p><p class="edu-end" data-i18n="edu.end">Conclusão</p></div>
+        </div>
       </div>
     </section>
 
-    <!-- PROJETOS: carrossel horizontal movido pela rolagem -->
+    <!-- PROJETOS (layout da referência "My Work"): colunas separadas por linhas, número grande,
+         nome/categoria à direita, ferramentas, capa e links. A rolagem vertical
+         move as colunas na horizontal quando elas não cabem na tela. -->
     <section class="projects" id="projetos">
       <div class="projects-sticky">
-        <header class="projects-head">
-          <h2><span data-i18n="projects.my">Meus</span> <em data-i18n="projects.title">Projetos</em></h2>
-          <div class="projects-progress">
-            <span class="projects-count"><b data-counter>01</b> / <span data-total>02</span></span>
-            <span class="bar"><span class="bar-fill"></span></span>
-          </div>
-        </header>
-        <div class="projects-track">
+        <h2 class="work-heading"><span data-i18n="projects.my">Meus</span> <span class="accent" data-i18n="projects.title">Projetos</span></h2>
+        <div class="work-flex">
           <!-- Projeto real: StudyCam AI (2º lugar no Challenge FIAP NEXT), publicado na Google Play -->
-          <article class="pcard featured">
-            <a class="pthumb pthumb-media-wrap" href="https://play.google.com/store/apps/details?id=com.studycam" target="_blank" rel="noopener">
-              <video class="pthumb-media" src="assets/projects/studycam.mp4" poster="assets/projects/studycam-poster.jpg" muted loop playsinline preload="none" data-autoplay aria-label="Demonstração do app StudyCam AI"></video>
-              <span class="pthumb-badge">Google Play</span>
-              <span class="pthumb-arrow" aria-hidden="true">↗</span>
-            </a>
-            <p class="pnum">01 · <img class="pnum-logo" src="assets/logos/fiap-next.png" alt="FIAP NEXT" /> <span data-i18n="projects.award">2º lugar no Challenge</span></p>
-            <h3>StudyCam AI</h3>
-            <p class="pcat" data-i18n="p1.cat">App Android · IA generativa</p>
-            <p class="pdesc" data-i18n="p1.desc">App de estudos que transforma fotos do caderno e documentos em resumos com IA, tira dúvidas com um tutor virtual e gera simulados. Suporta mais de 90 idiomas.</p>
-            <h4 data-i18n="label.tech">Tecnologias</h4>
-            <ul class="ptech" data-tech="kotlin gemini firebase"></ul>
+          <article class="work-box">
+            <div class="work-info">
+              <div class="work-title">
+                <h3>01</h3>
+                <div>
+                  <h4>StudyCam AI</h4>
+                  <p data-i18n="p1.cat">App Android · IA generativa</p>
+                </div>
+              </div>
+              <p class="work-award"><img class="pnum-logo" src="assets/logos/fiap-next.png" alt="FIAP NEXT" /> <span data-i18n="projects.award">2º lugar no Challenge</span></p>
+              <p class="work-desc" data-i18n="p1.desc">App de estudos que transforma fotos do caderno e documentos em resumos com IA, tira dúvidas com um tutor virtual e gera simulados. Suporta mais de 90 idiomas.</p>
+              <ul class="ptech" data-tech="kotlin gemini firebase"></ul>
+            </div>
+            <div class="work-media">
+              <div class="work-frame">
+                <a class="work-image wide" href="https://play.google.com/store/apps/details?id=com.studycam" target="_blank" rel="noopener" aria-label="StudyCam AI na Google Play">
+                  <video src="assets/projects/studycam.mp4" poster="assets/projects/studycam-poster.jpg" muted loop playsinline preload="metadata" data-autoplay aria-hidden="true"></video>
+                </a>
+              </div>
+              <ul class="work-links">
+                <li><a href="https://play.google.com/store/apps/details?id=com.studycam" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Google Play</span><span class="go" aria-hidden="true">↗</span></a></li>
+              </ul>
+            </div>
           </article>
           <!-- Projeto real: OrbitCore (campeão da Global Solution, 1º semestre de Eng. de Software) -->
-          <article class="pcard featured">
-            <a class="pthumb pthumb-media-wrap" href="https://iantassiotto.github.io/Projeto_OrbitCore/" target="_blank" rel="noopener">
-              <img class="pthumb-media orbit" src="assets/projects/orbitcore.jpg" alt="Protótipo da sonda OrbitCore com vela solar" loading="lazy" />
-              <span class="pthumb-badge" data-i18n="projects.prototype">Protótipo</span>
-              <span class="pthumb-arrow" aria-hidden="true">↗</span>
-            </a>
-            <p class="pnum">02 · <span class="trophy" aria-hidden="true">🏆</span> <span data-i18n="projects.gs">Campeão da Global Solution</span></p>
-            <h3>OrbitCore</h3>
-            <p class="pcat" data-i18n="p2.cat">IoT · Ciência de dados · Web</p>
-            <p class="pdesc" data-i18n="p2.desc">Sonda autônoma com vela solar para explorar o sistema TRAPPIST-1: Arduino + RFID identifica cada planeta, uma central em Python calcula a habitabilidade (ESI) e as órbitas (3ª Lei de Kepler), e um site interativo apresenta a missão.</p>
-            <h4 data-i18n="label.tech">Tecnologias</h4>
-            <ul class="ptech" data-tech="arduino rfid python html css javascript"></ul>
-            <div class="plinks">
-              <a href="https://www.youtube.com/watch?v=8CI5FU4M9v0" target="_blank" rel="noopener"><span data-i18n="projects.video">Vídeo</span></a>
-              <a href="https://iantassiotto.github.io/Projeto_OrbitCore/" target="_blank" rel="noopener"><span data-i18n="projects.site">Site</span></a>
-              <a href="https://github.com/FIAP-EngSoft-Jhota/OrbitCore" target="_blank" rel="noopener">GitHub</a>
+          <article class="work-box">
+            <div class="work-info">
+              <div class="work-title">
+                <h3>02</h3>
+                <div>
+                  <h4>OrbitCore</h4>
+                  <p data-i18n="p2.cat">IoT · Ciência de dados · Web</p>
+                </div>
+              </div>
+              <p class="work-award"><span class="trophy" aria-hidden="true">🏆</span> <span data-i18n="projects.gs">Campeão da Global Solution</span></p>
+              <p class="work-desc" data-i18n="p2.desc">Sonda autônoma com vela solar para explorar o sistema TRAPPIST-1: Arduino + RFID identifica cada planeta, uma central em Python calcula a habitabilidade (ESI) e as órbitas (3ª Lei de Kepler), e um site interativo apresenta a missão.</p>
+              <ul class="ptech" data-tech="arduino rfid python html css javascript"></ul>
+            </div>
+            <div class="work-media">
+              <div class="work-frame">
+                <a class="work-image photo" href="https://iantassiotto.github.io/Projeto_OrbitCore/" target="_blank" rel="noopener" aria-label="Site do OrbitCore">
+                  <img src="assets/projects/orbitcore.jpg" alt="Protótipo da sonda OrbitCore com vela solar" loading="lazy" />
+                </a>
+              </div>
+              <ul class="work-links">
+                <li><a href="https://www.youtube.com/watch?v=8CI5FU4M9v0" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span data-i18n="projects.video">Vídeo</span><span class="go" aria-hidden="true">↗</span></a></li>
+                <li><a href="https://iantassiotto.github.io/Projeto_OrbitCore/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span data-i18n="projects.site">Site</span><span class="go" aria-hidden="true">↗</span></a></li>
+                <li><a href="https://github.com/FIAP-EngSoft-Jhota/OrbitCore" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg><span>GitHub</span><span class="go" aria-hidden="true">↗</span></a></li>
+              </ul>
             </div>
           </article>
         </div>
@@ -229,13 +302,13 @@
         <a class="duel-stat" data-side="li" href="https://www.linkedin.com/in/jhotadev/" target="_blank" rel="noopener">
           <p class="ds-name">LinkedIn</p>
           <p class="ds-period" data-i18n="duel.liPeriod">em 2026</p>
-          <p class="ds-num"><b data-count="38180">0</b></p>
+          <p class="ds-num"><b data-count="200000" data-suffix="+">0</b></p>
           <p class="ds-metric" data-i18n="duel.liMetric">impressões</p>
         </a>
         <a class="duel-stat" data-side="tt" href="https://www.tiktok.com/@jhotadev" target="_blank" rel="noopener">
           <p class="ds-name">TikTok</p>
           <p class="ds-period" data-i18n="duel.ttPeriod">últimos 90 dias</p>
-          <p class="ds-num"><b data-count="912500">0</b></p>
+          <p class="ds-num"><b data-count="1200000">0</b></p>
           <p class="ds-metric" data-i18n="duel.ttMetric">visualizações</p>
         </a>
 
@@ -259,10 +332,6 @@
         <div class="tech-group">
           <h3 data-i18n="stack.g3">Análise &amp; BI</h3>
           <ul class="tech-grid" data-tech="pandas numpy sklearn powerbi excel"></ul>
-        </div>
-        <div class="tech-group">
-          <h3 data-i18n="stack.g4">Dev &amp; Automação</h3>
-          <ul class="tech-grid" data-tech="powerautomate git github vscode postman linux"></ul>
         </div>
       </div>
     </section>
