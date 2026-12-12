@@ -1,0 +1,168 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Boneco com voz do portfolio (Lambda + Bedrock + Polly + limites de uso)
+
+Parameters:
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: https://jhotadev.github.io,http://127.0.0.1:5500,http://localhost:5500
+    Description: Enderecos do site, separados por virgula, sem barra no final e sem caminho
+  AlertEmail:
+    Type: String
+    Description: E-mail que recebe os avisos de gasto
+  ModelId:
+    Type: String
+    Default: us.amazon.nova-2-lite-v1:0
+    Description: Modelo do Bedrock
+  MaxPerVisitor:
+    Type: Number
+    Default: 15
+    Description: Perguntas por visitante, por dia
+  MaxPerDay:
+    Type: Number
+    Default: 100
+    Description: Perguntas do site inteiro, por dia
+  AlertAmount:
+    Type: Number
+    Default: 10
+    Description: Valor mensal em dolares usado nos avisos (so avisa, nao bloqueia)
+
+Resources:
+  UsageTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: exp
+        Enabled: true
+
+  ChatRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: boneco
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.nova-*
+                  - !Sub arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/*amazon.nova-*
+              - Effect: Allow
+                Action: polly:SynthesizeSpeech
+                Resource: '*'
+              - Effect: Allow
+                Action: dynamodb:UpdateItem
+                Resource: !GetAtt UsageTable.Arn
+
+  ChatFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      Description: Responde as perguntas do boneco do portfolio
+      Runtime: nodejs24.x
+      Handler: index.handler
+      Role: !GetAtt ChatRole.Arn
+      Timeout: 25
+      MemorySize: 512
+      Environment:
+        Variables:
+          MODEL_ID: !Ref ModelId
+          TABLE: !Ref UsageTable
+          ALLOWED_ORIGINS: !Join [',', !Ref AllowedOrigins]
+          MAX_PER_VISITOR: !Ref MaxPerVisitor
+          MAX_PER_DAY: !Ref MaxPerDay
+          SALT: !Ref AWS::StackId
+      Code:
+        # Provisorio: o codigo de verdade (aws/lambda) e colado no passo 4 do GUIA.md
+        ZipFile: |
+          exports.handler = async () => ({ statusCode: 503, body: 'Falta colar o codigo (passo 4 do guia)' });
+
+  ChatLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${ChatFunction}
+      RetentionInDays: 14
+
+  ChatUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !Ref ChatFunction
+      AuthType: NONE
+      Cors:
+        AllowOrigins: !Ref AllowedOrigins
+        AllowMethods: [POST]
+        AllowHeaders: [content-type]
+        MaxAge: 3600
+
+  # Uma URL publica precisa das duas permissoes
+  AllowUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ChatFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: '*'
+      FunctionUrlAuthType: NONE
+  AllowInvokeViaUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ChatFunction
+      Action: lambda:InvokeFunction
+      Principal: '*'
+      InvokedViaFunctionUrl: true
+
+  SpendAlert:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref AlertAmount
+          Unit: USD
+        # Conta o uso real mesmo quando o credito esta pagando
+        CostTypes:
+          IncludeCredit: false
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 50
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+
+Outputs:
+  ChatEndpoint:
+    Description: Cole este endereco em CHAT_URL, no arquivo js/chat.js
+    Value: !GetAtt ChatUrl.FunctionUrl
+  FunctionName:
+    Description: Nome da funcao Lambda
+    Value: !Ref ChatFunction
