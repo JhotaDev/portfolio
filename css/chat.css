@@ -1,6 +1,10 @@
 /* Balão de fala do boneco (js/chat.js). --x e --y = topo da cabeça na tela, atualizados pelo main.js */
 .talk [hidden] { display: none; }
 .talk { visibility: hidden; opacity: 0; transition: opacity 0.4s ease, visibility 0.4s; }
+/* Camada própria, sempre acima da página: antes, enquanto o balão aparecia ou sumia, ele ficava
+   por baixo do conteúdo e o clique caía na página. A camada não pega cliques; só os balões e a barra. */
+.talk { position: fixed; inset: 0; z-index: 15; pointer-events: none; }
+.talk .balloon, .talk-bar { pointer-events: auto; }
 .ready .talk { visibility: visible; opacity: 1; }
 .ready .talk.away { visibility: hidden; opacity: 0; }
 .talk svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -8,9 +12,8 @@
 .balloon {
   position: fixed;
   left: var(--x, 50%);
-  bottom: calc(100svh - var(--y, 20vh) + 14px);
-  z-index: 9;
-  transform: translateX(-50%);
+  top: var(--y, 20vh);
+  transform: translate(-50%, calc(-100% - 14px)); /* fica logo acima da cabeça */
   background: #fff;
   color: #0a1a3a;
   border-radius: 24px;
@@ -27,7 +30,11 @@
   clip-path: polygon(0 0, 100% 0, 42% 100%);
 }
 
-.talk-launch { display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 1.2rem 0.7rem 1rem; font-weight: 600; white-space: nowrap; }
+.talk-launch { display: flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0.75rem 1.3rem 0.75rem 1.05rem; font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+/* Área de clique 12px maior em volta do balão (fica invisível) */
+.talk-launch::before { content: ""; position: absolute; inset: -12px; }
+/* Ícone e texto não "roubam" o clique do botão */
+.talk-launch > * { pointer-events: none; }
 .talk-launch:hover { background: var(--accent); color: var(--bg); }
 
 .talk-balloon { width: max-content; max-width: min(700px, calc(100vw - 24px)); padding: 0.85rem 1.35rem 0.95rem; }

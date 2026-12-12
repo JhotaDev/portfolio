@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Boneco com voz do portfolio (Lambda + Bedrock + Polly + limites de uso)
+Description: Boneco com voz do portfolio (Lambda + API do Gemini + limites de uso)
 
 Parameters:
   AllowedOrigins:
@@ -9,10 +9,22 @@ Parameters:
   AlertEmail:
     Type: String
     Description: E-mail que recebe os avisos de gasto
-  ModelId:
+  GeminiApiKey:
     Type: String
-    Default: us.amazon.nova-2-lite-v1:0
-    Description: Modelo do Bedrock
+    NoEcho: true
+    Description: Chave da API do Gemini (Google AI Studio). Fica escondida e nunca vai para o GitHub
+  TextModel:
+    Type: String
+    Default: gemini-3.5-flash-lite
+    Description: Modelo de texto do Gemini (confira o nome no AI Studio)
+  VoiceModel:
+    Type: String
+    Default: gemini-3.8-flash-lite-tts
+    Description: Modelo de voz do Gemini (confira o nome no AI Studio)
+  Voice:
+    Type: String
+    Default: Charon
+    Description: Voz do boneco (teste as vozes no AI Studio)
   MaxPerVisitor:
     Type: Number
     Default: 15
@@ -23,8 +35,8 @@ Parameters:
     Description: Perguntas do site inteiro, por dia
   AlertAmount:
     Type: Number
-    Default: 10
-    Description: Valor mensal em dolares usado nos avisos (so avisa, nao bloqueia)
+    Default: 5
+    Description: Teto mensal em dolares para os avisos por e-mail (so avisa, nao bloqueia)
 
 Resources:
   UsageTable:
@@ -61,14 +73,6 @@ Resources:
             Version: '2012-10-17'
             Statement:
               - Effect: Allow
-                Action: bedrock:InvokeModel
-                Resource:
-                  - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.nova-*
-                  - !Sub arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/*amazon.nova-*
-              - Effect: Allow
-                Action: polly:SynthesizeSpeech
-                Resource: '*'
-              - Effect: Allow
                 Action: dynamodb:UpdateItem
                 Resource: !GetAtt UsageTable.Arn
 
@@ -79,11 +83,14 @@ Resources:
       Runtime: nodejs24.x
       Handler: index.handler
       Role: !GetAtt ChatRole.Arn
-      Timeout: 25
+      Timeout: 40
       MemorySize: 512
       Environment:
         Variables:
-          MODEL_ID: !Ref ModelId
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          TEXT_MODEL: !Ref TextModel
+          VOICE_MODEL: !Ref VoiceModel
+          VOICE: !Ref Voice
           TABLE: !Ref UsageTable
           ALLOWED_ORIGINS: !Join [',', !Ref AllowedOrigins]
           MAX_PER_VISITOR: !Ref MaxPerVisitor
@@ -142,16 +149,36 @@ Resources:
         CostTypes:
           IncludeCredit: false
       NotificationsWithSubscribers:
+        # Primeiro gasto real (20% do teto = US$ 1 com o padrao)
         - Notification:
             NotificationType: ACTUAL
             ComparisonOperator: GREATER_THAN
-            Threshold: 50
+            Threshold: 20
             ThresholdType: PERCENTAGE
           Subscribers:
             - SubscriptionType: EMAIL
               Address: !Ref AlertEmail
+        # Chegando perto do teto
         - Notification:
             NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        # Passou do teto
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        # Previsao do mes indica que vai passar do teto
+        - Notification:
+            NotificationType: FORECASTED
             ComparisonOperator: GREATER_THAN
             Threshold: 100
             ThresholdType: PERCENTAGE

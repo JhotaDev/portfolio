@@ -1,7 +1,7 @@
 import { scrollToY } from './smooth.js';
 
 // Conversa com o boneco, por voz ou texto: ele responde num balão de fala em cima da cabeça.
-// Com CHAT_URL preenchido, a resposta e a voz vêm da AWS (passo a passo em aws/GUIA.md).
+// Com CHAT_URL preenchido, a resposta e a voz vêm do Google, passando pela AWS (passo a passo em aws/GUIA.md).
 // Vazio, fora do ar ou sem crédito: usa as respostas prontas abaixo e a voz do próprio navegador.
 const CHAT_URL = 'https://4hcwrsce7pign3p5vyuvimzkmy0zpqbx.lambda-url.us-east-1.on.aws/';
 
@@ -158,7 +158,7 @@ const SILENCE = `data:audio/wav;base64,${btoa(String.fromCharCode(
 let playing = false, synthTalking = false, synthStart = 0, synthAt = 0;
 
 // Boca sincronizada: mede o volume do áudio em fatias de 20 ms antes de tocar.
-// As vozes realistas (generativas) do Polly não informam os movimentos da boca.
+// As vozes realistas não informam os movimentos da boca.
 const SLICE = 0.02;
 let loudness = [];
 async function measureLoudness(base64) {
@@ -241,8 +241,8 @@ function browserVoice(text) {
   u.onend = u.onerror = () => { if (id === request) finishVoice(); };
   speechSynthesis.speak(u);
 }
-async function playVoice(audio) {
-  player.src = `data:audio/mpeg;base64,${audio}`;
+async function playVoice(audio, mime = 'audio/mpeg') {
+  player.src = `data:${mime};base64,${audio}`;
   follow = true;
   lightWords(0);
   try { await player.play(); playing = !player.paused; } catch { playing = false; }
@@ -261,7 +261,7 @@ async function getAnswer(question) {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ question, lang, voice: sound, history: history.slice(-6) }),
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(40000),
     });
     if (res.status === 429) return { text: T().limit };
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -290,7 +290,7 @@ async function ask(raw) {
   showText(answer.text, { question });
   history.push({ role: 'user', text: question }, { role: 'assistant', text: answer.text });
   if (!sound) return;
-  if (answer.audio) playVoice(answer.audio);
+  if (answer.audio) playVoice(answer.audio, answer.mime);
   else browserVoice(answer.text);
 }
 

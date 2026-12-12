@@ -1,105 +1,155 @@
-# Boneco com voz: passo a passo na AWS
+# Boneco com IA e voz do Google: passo a passo
 
-Tempo: cerca de 30 minutos. Você não precisa instalar nada nem criar chave de acesso.
+**Como funciona:**
 
-**Como funciona:** o site envia a pergunta para uma função Lambda. Ela pede a resposta ao Bedrock (Amazon Nova), gera a voz no Polly (voz generativa, a mais realista) e devolve o texto e o áudio. O site mexe a boca do boneco seguindo o volume do áudio.
+```
+Site (GitHub Pages)  →  Lambda na AWS  →  Google (API do Gemini)
+mostra o balão          guarda a chave       responde e gera a voz
+e mexe a boca           e conta os limites
+```
+
+A chave do Google fica **só na AWS**. Ela nunca vai para o site nem para o GitHub.
 
 | Arquivo | Para que serve |
 |---|---|
-| `aws/template.yaml` | Cria tudo na AWS de uma vez |
-| `aws/lambda/index.js` | Código da função |
+| `aws/template.yaml` | Cria e atualiza tudo na AWS |
+| `aws/lambda/index.js` | Código da Lambda |
 | `aws/lambda/perfil.js` | O que o boneco sabe sobre você |
-| `js/chat.js` e `css/chat.css` | Conversa no site |
+| `js/chat.js` e `css/chat.css` | Balão de fala no site |
 
-## 1. Confira a conta e o crédito
+Tempo: cerca de 20 minutos. Você não precisa instalar nada.
 
-1. Entre em https://console.aws.amazon.com.
-2. Procure **Billing and Cost Management** e abra **Credits**. Anote o saldo e a validade.
-3. Veja na página inicial do console se o plano é **Free** ou **Paid**:
-   - **Free:** você não é cobrado. A conta fecha em 6 meses ou quando o crédito acabar, o que vier primeiro, a não ser que você mude para o plano pago.
-   - **Paid:** o crédito é usado primeiro. Quando acabar, **a cobrança vai para o seu cartão**.
+---
 
-## 2. Revise o que o boneco sabe
+## Parte 1: criar a chave no Google
 
-Abra `aws/lambda/perfil.js` e corrija o que precisar. Coloque só o que você publicaria no site: um visitante pode fazer a IA repetir qualquer coisa que esteja ali.
+1. Entre em **https://aistudio.google.com** com sua conta Google.
+2. Clique em **Get API key** (no menu da esquerda ou no canto da tela).
+3. Clique em **Create API key** e deixe o Google criar um projeto novo, se ele perguntar.
+4. Copie a chave. Ela começa com `AIza…`.
+5. **Guarde a chave só para colar na Parte 3.** Não cole em nenhum arquivo do projeto, não mande para ninguém e não coloque em print.
 
-## 3. Crie os recursos
+> **Se a chave vazar** (por exemplo, se aparecer no GitHub): volte em **Get API key**, apague essa chave, crie outra e repita a Parte 3 com a nova.
 
-1. No canto superior direito do console, escolha a região **US East (N. Virginia) us-east-1**.
-2. Procure **CloudFormation** e clique em **Create stack** → **With new resources**.
-3. Marque **Choose an existing template** → **Upload a template file** e envie `aws/template.yaml`.
-4. Clique em **Next** e preencha:
-   - **Stack name:** `boneco-portfolio`
-   - **AlertEmail:** seu e-mail
-   - **AllowedOrigins:** os endereços do site, separados por vírgula, sem barra no final e sem caminho. Se o site fica em `https://jhotadev.github.io/portfolio/`, use `https://jhotadev.github.io`.
-   - Deixe o resto como está.
-5. Avance, marque a caixa que autoriza criar recursos de **IAM** e clique em **Submit**.
-6. Espere aparecer **CREATE_COMPLETE** (1 a 3 minutos).
-7. Abra a aba **Outputs** e copie o valor de **ChatEndpoint**.
+## Parte 2: conferir os modelos e escolher a voz
 
-## 4. Cole o código
+Os nomes dos modelos e os limites gratuitos mudam com frequência, por isso vale conferir antes.
 
-1. Procure **Lambda** e abra a função cujo nome começa com `boneco-portfolio-ChatFunction`.
-2. Na aba **Code**, abra `index.js`, apague tudo e cole o conteúdo de `aws/lambda/index.js`.
-3. Crie um arquivo novo chamado `perfil.js`, na mesma pasta, e cole o conteúdo de `aws/lambda/perfil.js`.
+1. No AI Studio, abra a lista de modelos (o seletor de modelo, no topo do chat) e confira se existem estes dois:
+   - **Texto:** `gemini-3.5-flash-lite`
+   - **Voz:** `gemini-3.8-flash-lite-tts`
+
+   Se algum não existir, anote o nome do modelo **Flash-Lite** mais novo de cada tipo. Você vai usar esse nome na Parte 3.
+2. Ainda no AI Studio, abra a parte de **geração de fala** (Generate speech). Escreva uma frase em português e teste algumas vozes. O padrão é **Charon**; outras para testar são Orus, Puck, Kore e Achird. Anote a que você mais gostar.
+3. Na página de **limites de uso** (Rate limits ou Usage), veja quantas perguntas por dia os dois modelos aceitam de graça. Se algum aparecer como **não disponível** no plano gratuito, pare aqui e me avise.
+
+> **Atenção:** no plano gratuito do Gemini, o Google pode usar as conversas para melhorar os produtos dele. Por isso o `perfil.js` só tem informações que já estão públicas no seu site.
+
+## Parte 3: atualizar a AWS
+
+Você já tem a stack `boneco-portfolio`. Agora ela troca a Amazon pelo Google.
+
+1. Entre no console da AWS e confirme, no canto superior direito, a região **US East (N. Virginia) us-east-1**.
+2. Procure **CloudFormation** e clique na stack **boneco-portfolio**.
+3. Clique em **Update** (ou **Update stack** → **Make a direct update**).
+4. Escolha **Replace existing template** → **Upload a template file** e envie o arquivo `aws/template.yaml` do projeto. Clique em **Next**.
+5. Preencha os campos:
+
+   | Campo | O que colocar |
+   |---|---|
+   | **GeminiApiKey** | A chave da Parte 1 (fica escondida) |
+   | **Voice** | A voz escolhida na Parte 2 (ou deixe `Charon`) |
+   | **TextModel** e **VoiceModel** | Deixe como está, ou troque pelos nomes anotados na Parte 2 |
+   | **AllowedOrigins** | Confira se tem `https://jhotadev.github.io,http://127.0.0.1:5500,http://localhost:5500` |
+   | Os outros | Deixe como está |
+
+6. Clique em **Next** até o fim, marque a caixa que autoriza recursos de **IAM** e clique em **Submit**.
+7. Espere aparecer **UPDATE_COMPLETE** (1 a 2 minutos).
+
+## Parte 4: colar o código novo
+
+1. Procure **Lambda** e abra a função que começa com `boneco-portfolio-ChatFunction`.
+2. Na aba **Code**, abra o `index.js`, apague tudo e cole o conteúdo de `aws/lambda/index.js`.
+3. O `perfil.js` não mudou. Se ele não estiver lá, crie esse arquivo e cole o conteúdo de `aws/lambda/perfil.js`.
 4. Clique em **Deploy**.
 
-## 5. Teste na AWS
+## Parte 5: testar na AWS
 
-Na aba **Test**, cole este evento e clique em **Test**:
+1. Abra a aba **Test**.
+2. No campo **Event JSON**, apague tudo e cole:
 
-```json
-{
-  "headers": { "origin": "http://127.0.0.1:5500" },
-  "requestContext": { "http": { "sourceIp": "1.1.1.1" } },
-  "body": "{\"question\":\"O que o João faz no Itaú?\",\"lang\":\"pt\"}"
-}
+   ```json
+   {
+     "headers": { "origin": "http://127.0.0.1:5500" },
+     "requestContext": { "http": { "sourceIp": "1.1.1.1" } },
+     "body": "{\"question\":\"O que o João faz no Itaú?\",\"lang\":\"pt\"}"
+   }
+   ```
+
+3. Clique em **Test**.
+
+**Deu certo** se aparecer `"statusCode": 200` com um texto, um `audio` bem longo e, no final, `"voice": "Charon (gemini-3.8-flash-lite-tts)"` (ou a voz que você escolheu).
+
+Se der erro, veja a tabela **Se algo der errado** no fim do guia.
+
+## Parte 6: testar no site
+
+1. Abra o site com o Live Server (`http://127.0.0.1:5500`) e aperte **Ctrl + F5**.
+2. Clique em **Fale comigo**, no balão em cima do boneco, e faça uma pergunta.
+3. Para ter certeza de que foi o Google que respondeu:
+   1. Aperte **F12** e abra a aba **Network**.
+   2. Faça outra pergunta e clique na linha que começa com `4hcwrsce…`.
+   3. Em **Response**, deve aparecer `"voice"` com o nome da sua voz.
+
+## Parte 7: publicar no GitHub
+
+Igual ao que você já faz. No terminal, dentro da pasta do projeto:
+
+```
+git add aws js css index.html assets
+git commit -m "feat(ia): boneco responde com a API do Gemini"
+git push
 ```
 
-Deu certo se aparecer `"statusCode": 200` com um texto, um `audio` bem longo e, no final, `"voice": "Leo (generative)"`.
+Não use `git add .`: a pasta `links` é outro repositório seu e entraria quebrada.
 
-## 6. Ligue no site
+Depois do push, espere 1 ou 2 minutos e teste em `https://jhotadev.github.io/portfolio/`.
 
-1. Em `js/chat.js`, cole o endereço do passo 3:
-   ```js
-   const CHAT_URL = 'https://xxxxxxxx.lambda-url.us-east-1.on.aws/';
-   ```
-   O endereço não é uma senha e pode ir para o GitHub.
-2. Abra o site com o Live Server, em `http://127.0.0.1:5500`, e aperte Ctrl + F5.
-3. Clique em **Fale comigo**, no balão em cima do boneco, e faça uma pergunta.
-4. Publique o site como você já faz.
+---
 
 ## Custos e limites
 
-- Cada resposta custa cerca de US$ 0,02, quase tudo da voz. É uma estimativa: confira os preços do Bedrock e do Polly.
-- Os limites são 15 perguntas por visitante e 100 no total, por dia. No pior caso, isso dá cerca de US$ 2 por dia.
-- Para mudar os limites: CloudFormation → sua stack → **Update** → **Use existing template** → `MaxPerVisitor` e `MaxPerDay`.
-- O e-mail de alerta **só avisa, não bloqueia**, e os dados de custo podem atrasar algumas horas.
+- **Google:** no plano gratuito, a chave **não cobra nada**. Quando o limite gratuito do dia acaba, o Google recusa até o dia seguinte, e o boneco diz que já respondeu muitas perguntas hoje.
+- **AWS:** a Lambda e o contador de perguntas são baratos e devem caber na parte gratuita.
+- **Limites do site:** 15 perguntas por visitante e 100 no total, por dia. Para mudar: CloudFormation → stack → **Update** → **Use existing template** → campos `MaxPerVisitor` e `MaxPerDay`.
+- **Nunca ative a cobrança (billing) no projeto do Google** sem antes rever esses limites. Sem cobrança ativa, o máximo que acontece é o boneco parar até o dia seguinte.
 
 ## Desligar
 
 - **Parar na hora:** Lambda → sua função → botão **Throttle**. O site volta para as respostas prontas.
-- **Apagar tudo:** CloudFormation → sua stack → **Delete**. Depois, deixe `CHAT_URL` vazio.
+- **Cortar o Google:** apague a chave no AI Studio.
+- **Apagar tudo na AWS:** CloudFormation → stack → **Delete**. Depois, deixe `CHAT_URL` vazio em `js/chat.js`.
 
 ## Se algo der errado
 
-O chat nunca quebra: ele usa uma resposta pronta e a voz do navegador. Para saber o motivo, aperte F12 no site e veja a aba **Network**.
+O site nunca quebra: sem resposta da IA, ele usa uma resposta pronta e a voz do navegador. Para saber o motivo, abra **Lambda → Monitor → View CloudWatch logs** e procure a linha com `erro` ou `voz`.
 
 | O que aparece | O que fazer |
 |---|---|
-| `503` | Falta colar o código e clicar em **Deploy** (passo 4) |
-| `403` com `"origem"`, ou erro de CORS | O endereço do site não está em `AllowedOrigins`. Atualize a stack |
-| `429` | O limite diário foi atingido |
-| `502` com `"ia"` | Lambda → **Monitor** → **View CloudWatch logs** |
-| `AccessDenied` ou modelo não encontrado nos logs | Atualize a stack com `ModelId` = `us.amazon.nova-lite-v1:0` |
-| `Cannot find module './perfil.js'` | O arquivo do passo 4 está com outro nome ou em outra pasta |
-| `"voice"` mostra `neural` em vez de `generative` | A voz realista falhou e entrou a reserva. Procure `polly generativa` nos logs |
-| `AccessDeniedException` com "account is currently being verified" | Conta nova em verificação. Espere até 2 horas e teste de novo, sem mudar nada |
-| Texto funciona, mas a voz é a do navegador | Procure `polly` nos logs |
-| Botão do microfone não aparece | O navegador não tem esse recurso. Teste no Chrome ou no Edge |
+| `"error":"origem"` (403) | O endereço do site não está em `AllowedOrigins`. Atualize a stack (Parte 3) |
+| `Gemini400` ou `Gemini404` citando o modelo | O nome do modelo mudou. Atualize a stack com o nome que aparece no AI Studio |
+| `Gemini401` ou `Gemini403` | A chave está errada ou foi apagada. Crie outra e atualize a stack |
+| `Gemini429` ou `"error":"limite"` | Acabou o limite gratuito do dia. Volta sozinho no dia seguinte |
+| `voz` nos logs, mas o texto aparece | Só a voz falhou. Confira o nome do modelo de voz e da voz (Parte 2) |
+| `resposta sem texto` nos logs | O formato da resposta do Google mudou. Me mande essa linha do log |
+| `"statusCode": 503` | Falta colar o código e clicar em **Deploy** (Parte 4) |
+| `Cannot find module './perfil.js'` | Crie o `perfil.js` na mesma pasta do `index.js` (Parte 4) |
+| O botão do microfone não aparece | O navegador não tem esse recurso. Teste no Chrome ou no Edge |
+
+Ao pedir ajuda, mande só a linha do erro. **Nunca mande a chave.**
 
 ## Privacidade
 
-- As perguntas são processadas pela AWS. A função não guarda o texto delas.
+- As perguntas passam pela AWS e pelo Google. A Lambda não guarda o texto delas.
 - O IP do visitante vira um código embaralhado, usado só para o limite diário e apagado em cerca de 2 dias.
-- No microfone, quem transforma a fala em texto é o navegador. No Chrome, o áudio é enviado ao Google.
+- No microfone, quem transforma a fala em texto é o navegador. No Chrome, o áudio vai para o Google.
