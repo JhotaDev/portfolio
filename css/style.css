@@ -130,6 +130,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   inset: 0;
   width: 100%;
   height: 100%;
+  /* Altura da tela com a barra do navegador recolhida: ela some e volta ao rolar no celular,
+     e sem isso a cena 3D era redimensionada (e redesenhada do zero) a cada vez */
+  height: 100lvh;
+  bottom: auto;
   display: block;
   z-index: 0;
   opacity: 0;

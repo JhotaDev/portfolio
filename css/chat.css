@@ -65,7 +65,7 @@
 .talk button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .talking .scroll-hint { display: none; }
-@media (max-width: 1024px) { .talking .hero-right { visibility: hidden; } }
+@media (max-width: 1024px) { .talking .hero-right, .talking .hero-left { visibility: hidden; } }
 @media (max-width: 860px) {
   .talking .socials { visibility: hidden; }
   .talk-text { max-height: max(4.5em, calc(var(--y, 50vh) - 240px)); }

@@ -139,22 +139,31 @@ const DESK_LOOK = new THREE.Vector3(0, 1.7, 0.45);                  // centro da
 const HERO_DOWN = 0.08; // quanto o boneco desce na tela inicial (fração da altura da tela)
 const TALK_DOWN = 0.17; // na conversa desce mais um pouco, para o balão caber em cima da cabeça
 let talk = 0;           // 0 = normal, 1 = conversando
+const portrait = () => camera.aspect < 0.9;
 function heroShot(out) {
+  out.dir.copy(HERO_DIR);
+  out.cx = page.W / 2;
+  if (portrait()) {
+    // Celular em pé: busto de perto (rosto + ombros). Afastar para caber o corpo todo mostrava
+    // as pernas dobradas e a cadeira, com o boneco pequeno no meio da tela
+    out.look.copy(head0);
+    out.dist = fit(1.9, 0, page.W, page.H);
+    out.cy = page.H * (0.5 + 0.12 * talk); // cabeça no meio: o balão cabe entre ela e o nome
+    return;
+  }
   // Do peito até o cabelo
   const top = head0.y + 0.85, bottom = head0.y - 1.6;
   out.look.set(head0.x, (top + bottom) / 2, head0.z);
-  out.dir.copy(HERO_DIR);
   out.dist = Math.max(fit(0, (top - bottom) * 1.05, page.W, page.H), fit(2.6 * 1.15, 0, page.W, page.H));
-  out.cx = page.W / 2;
-  // Em pé (celular) já sobra espaço acima da cabeça
-  out.cy = page.H * (0.5 + HERO_DOWN + (camera.aspect > 0.9 ? TALK_DOWN * talk : 0));
+  out.cy = page.H * (0.5 + HERO_DOWN + TALK_DOWN * talk);
 }
 function aboutShot(out) {
   out.look.set(head0.x, head0.y - 0.05, head0.z);
   out.dir.copy(ABOUT_DIR);
-  out.dist = fit(0, 2.5, page.W, page.H);   // close: a cabeça ocupa ~metade da altura
+  // Close: a cabeça ocupa ~metade da altura (no celular em pé, limitado pela largura)
+  out.dist = Math.max(fit(0, 2.5, page.W, page.H), fit(1.7, 0, page.W, page.H));
   // Em telas largas o rosto vai para a esquerda (o texto do "Sobre" fica à direita)
-  out.cx = camera.aspect > 0.9 ? page.W * 0.26 : page.W / 2;
+  out.cx = portrait() ? page.W / 2 : page.W * 0.26;
   out.cy = page.H / 2;
 }
 function deskShot(out, scrollY) {
@@ -384,7 +393,14 @@ loadGlbAvatar()
   });
 
 // Cena das redes: LinkedIn × TikTok puxados por cordas ("Redes")
-initDuel(document.getElementById('redes')).catch((err) => console.info('Cena das redes indisponível:', err?.message ?? err));
+// Só monta quando a pessoa chega perto da seção (são mais dois bonecos): assim a abertura da página fica leve
+const redes = document.getElementById('redes');
+const startDuel = new IntersectionObserver(([e]) => {
+  if (!e.isIntersecting) return;
+  startDuel.disconnect();
+  initDuel(redes).catch((err) => console.info('Cena das redes indisponível:', err?.message ?? err));
+}, { rootMargin: '150% 0px' });
+startDuel.observe(redes);
 
 /* ---------- Idioma (traduções em js/i18n.js) ---------- */
 function applyLang(lang) {

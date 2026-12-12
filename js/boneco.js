@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { taperedTube } from './avatar.js';
-import { LOW } from './perf.js';
+import { LOW, pbr } from './perf.js';
 
 // Personaliza o modelo "BONECO" (DAPENHA, CC BY 4.0) — models/avatar.glb
 // As malhas vêm sem cor; aqui cada parte recebe material/cor por região,
@@ -22,11 +22,11 @@ const C = {
   hairLight: 0x2a1f19,
 };
 
-const skinMat = (extra = {}) => new THREE.MeshPhysicalMaterial({
+const skinMat = (extra = {}) => pbr({
   color: C.skin, roughness: 0.58, sheen: 0.4, sheenColor: 0xffb48c, sheenRoughness: 0.5,
   clearcoat: 0.06, clearcoatRoughness: 0.6, ...extra,
 });
-const fabric = (color) => new THREE.MeshPhysicalMaterial({
+const fabric = (color) => pbr({
   color, roughness: 0.85, sheen: 0.3, sheenRoughness: 0.6, sheenColor: 0x9fc4ff,
 });
 
@@ -64,8 +64,8 @@ export function customizeBoneco({ meshes, H, addToHead, addToBody }) {
   const w = (x) => x / H; // largura relativa à altura
   const NECK = 0.735;     // abaixo disso, a malha cabeça+braços vira manga do moletom
 
-  eyes.material = new THREE.MeshPhysicalMaterial({ color: C.eye, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03 });
-  boots.material = new THREE.MeshPhysicalMaterial({ color: C.boots, roughness: 0.6 });
+  eyes.material = pbr({ color: C.eye, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03 });
+  boots.material = pbr({ color: C.boots, roughness: 0.6 });
   for (const m of [hemFront, hemBack, shorts]) m.material = fabric(C.shorts);
   paint(features, H, (x, yf) => {
     if (yf < 0.6) return C.belt;
@@ -244,7 +244,8 @@ function curlGeometry() {
     pts.push(new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), 1.1 * t));
   }
   const taper = (u) => (1 - 0.4 * u) * Math.min(1, u * 10) ** 0.5 * Math.min(1, (1 - u) * 10) ** 0.6;
-  return taperedTube(new THREE.CatmullRomCurve3(pts), 0.38, null, taper, 90, 8).geometry;
+  // Poucos segmentos bastam para um cacho deste tamanho (antes 90 × 8: ~1.400 triângulos por cacho)
+  return taperedTube(new THREE.CatmullRomCurve3(pts), 0.38, null, taper, LOW ? 34 : 52, LOW ? 5 : 7).geometry;
 }
 
 // Gerador pseudoaleatório determinístico (mulberry32)
@@ -272,7 +273,7 @@ function buildHair(headMesh, headBox, H) {
   // Menos cachos no modo leve (celular): carrega e desenha mais rápido
   const COUNT = LOW ? 190 : 340, FRINGE = LOW ? 28 : 46;
   // Fosco: sem clearcoat, só um sheen suave de fio
-  const mat = new THREE.MeshPhysicalMaterial({
+  const mat = pbr({
     color: 0xffffff, roughness: 0.82, sheen: 0.35, sheenColor: 0x4a3a30, sheenRoughness: 0.7,
   });
   const curls = new THREE.InstancedMesh(curlGeometry(), mat, COUNT + FRINGE);

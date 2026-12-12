@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { loadGlbAvatar } from './glbAvatar.js';
-import { LOW, makeRenderer, frameGate, precompile } from './perf.js';
+import { LOW, makeRenderer, frameGate, precompile, pbr } from './perf.js';
 
 // Seção "Redes": dois avatares puxam por cordas os blocos do LinkedIn e do TikTok.
 // Tudo é guiado por p (0→1) = quanto da seção já foi rolado.
@@ -67,12 +67,12 @@ async function tiktokFace(ctx) {
 
 function makeBlock(color, faceDraw) {
   const S = 2.3;
-  const body = new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.25 });
+  const body = pbr({ color, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.25 });
   const block = new THREE.Mesh(new RoundedBoxGeometry(S, S, S, 6, 0.28), body);
   block.castShadow = true;
   const face = new THREE.Mesh(
     new THREE.PlaneGeometry(S * 0.86, S * 0.86),
-    new THREE.MeshPhysicalMaterial({ map: faceTexture(faceDraw), roughness: 0.4, clearcoat: 0.5 }),
+    pbr({ map: faceTexture(faceDraw), roughness: 0.4, clearcoat: 0.5 }),
   );
   face.position.z = S / 2 + 0.002;
   block.add(face);

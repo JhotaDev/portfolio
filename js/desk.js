@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { pbr } from './perf.js';
 
 // Estação de trabalho de "O que eu faço": mesa, monitor, teclado e cadeira.
 // Fica na MESMA cena do avatar (como na referência): ele já está sentado desde o topo da página,
@@ -75,7 +76,7 @@ function floorGlow() {
 
 function buildDesk(screen) {
   const g = new THREE.Group();
-  const white = new THREE.MeshPhysicalMaterial({ color: 0xf2f5fb, roughness: 0.35, clearcoat: 0.4 });
+  const white = pbr({ color: 0xf2f5fb, roughness: 0.35, clearcoat: 0.4 });
   const metal = new THREE.MeshStandardMaterial({ color: 0x1a2236, roughness: 0.4, metalness: 0.6 });
   const black = new THREE.MeshStandardMaterial({ color: 0x0b0f18, roughness: 0.45 });
   const box = (w, h, d, mat, x, y, z) => {
@@ -129,7 +130,7 @@ function buildDesk(screen) {
   mouse.scale.set(1, 1, 0.55);
   mouse.position.set(1.0, top + 0.09, 1.0);
   g.add(mouse);
-  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.28, 32), new THREE.MeshPhysicalMaterial({ color: ACCENT, roughness: 0.3, clearcoat: 0.6 }));
+  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.12, 0.28, 32), pbr({ color: ACCENT, roughness: 0.3, clearcoat: 0.6 }));
   mug.position.set(1.3, top + 0.19, 1.35);
   mug.castShadow = true;
   g.add(mug);
@@ -141,7 +142,7 @@ function buildDesk(screen) {
 // Assento logo abaixo do quadril, encosto atrás das costas, coluna a gás e base de 5 pés.
 function buildChair() {
   const g = new THREE.Group();
-  const cushion = new THREE.MeshPhysicalMaterial({ color: 0x1c2740, roughness: 0.75, sheen: 0.4, sheenColor: 0x5aa8ff, sheenRoughness: 0.6 });
+  const cushion = pbr({ color: 0x1c2740, roughness: 0.75, sheen: 0.4, sheenColor: 0x5aa8ff, sheenRoughness: 0.6 });
   const metal = new THREE.MeshStandardMaterial({ color: 0x2a3348, roughness: 0.35, metalness: 0.75 });
   const black = new THREE.MeshStandardMaterial({ color: 0x0b0f18, roughness: 0.5 });
   const add = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };

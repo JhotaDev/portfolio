@@ -20,6 +20,14 @@ export function makeRenderer(canvas, { shadows = false } = {}) {
   return renderer;
 }
 
+// Material "físico" (brilho de tecido, verniz) no computador; no modo leve vira o padrão,
+// bem mais barato para a placa de vídeo do celular, sem os efeitos extras
+const EXTRA = /^(sheen|clearcoat|transmission|iridescence|specularIntensity|specularColor|ior)/;
+export function pbr(params = {}) {
+  if (!LOW) return new THREE.MeshPhysicalMaterial(params);
+  return new THREE.MeshStandardMaterial(Object.fromEntries(Object.entries(params).filter(([k]) => !EXTRA.test(k))));
+}
+
 // No modo leve desenha a ~30 fps (pula quadros); retorna true quando deve desenhar
 export function frameGate() {
   let last = 0;
